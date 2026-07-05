@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Premium Universal Data Cleaner, Formatter, and Multi-Format Converter. Fix messy CSV, spreadsheet paste, and Arabic/UTF-8 encoding instantly. 100% client-side." />
+<meta name="author" content="Premium Data Cleaner" />
+<title>Premium Data Cleaner &mdash; Universal Formatter & Multi-Format Converter</title>
+
+<link rel="preconnect" href="https://cdn.tailwindcss.com" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          obsidian: '#0B0F19',
+          panel:    '#0F172A',
+          slate2:   '#1E293B',
+          slate3:   '#334155',
+          cyan1:    '#06B6D4',
+          cyan2:    '#22D3EE',
+          emerald1: '#10B981',
+          rose1:    '#F43F5E',
+          amber1:   '#F59E0B',
+          ink:      '#E2E8F0',
+          mute:     '#94A3B8',
+        },
+        fontFamily: {
+          sans: ['Inter','ui-sans-serif','system-ui','-apple-system','Segoe UI','Roboto','Helvetica Neue','Arial','Noto Sans','sans-serif'],
+          mono: ['JetBrains Mono','ui-monospace','SFMono-Regular','Menlo','Monaco','Consolas','monospace'],
+        },
+        boxShadow: {
+          glow:   '0 0 0 1px rgba(6,182,212,0.35), 0 8px 30px -8px rgba(6,182,212,0.45)',
+          glowE:  '0 0 0 1px rgba(16,185,129,0.35), 0 8px 30px -8px rgba(16,185,129,0.45)',
+          inset1: 'inset 0 1px 0 rgba(255,255,255,0.04)',
+        },
+        keyframes: {
+          shimmer:  { '0%': {backgroundPosition:'-400px 0'}, '100%':{backgroundPosition:'400px 0'} },
+          floatIn:  { '0%': {opacity:0, transform:'translateY(8px)'}, '100%':{opacity:1, transform:'translateY(0)'} },
+          pulseGlow:{ '0%,100%':{boxShadow:'0 0 0 0 rgba(6,182,212,0.35)'}, '50%':{boxShadow:'0 0 0 10px rgba(6,182,212,0)'} },
+          toastIn:  { '0%': {opacity:0, transform:'translateY(20px) scale(.98)'}, '100%':{opacity:1, transform:'translateY(0) scale(1)'} },
+          toastOut: { '0%': {opacity:1, transform:'translateY(0) scale(1)'}, '100%':{opacity:0, transform:'translateY(20px) scale(.98)'} },
+        },
+        animation: {
+          shimmer:   'shimmer 1.4s linear infinite',
+          floatIn:   'floatIn .35s ease-out both',
+          pulseGlow: 'pulseGlow 2s ease-in-out infinite',
+          toastIn:   'toastIn .25s ease-out both',
+          toastOut:  'toastOut .25s ease-in both',
+        }
+      }
+    }
+  }
+</script>
+
+<style>
+  html, body { background-color: #0B0F19; color: #E2E8F0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Naskh Arabic", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* Ambient cinematic gradient */
+  .ambient {
+    background:
+      radial-gradient(1200px 600px at 8% -10%, rgba(6,182,212,0.10), transparent 60%),
+      radial-gradient(900px 500px at 95% 10%, rgba(16,185,129,0.08), transparent 60%),
+      radial-gradient(700px 500px at 50% 120%, rgba(6,182,212,0.06), transparent 60%),
+      #0B0F19;
+  }
+
+  /* Custom scrollbars */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 8px; border: 2px solid #0B0F19; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+  /* Code-editor style line-numbered input */
+  .editor-wrap {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    background: #0B1220;
+    border: 1px solid #1E293B;
+    border-radius: 14px;
+    overflow: hidden;
+    transition: all .3s ease;
+  }
+  .editor-wrap:focus-within {
+    border-color: #06B6D4;
+    box-shadow: 0 0 0 1px rgba(6,182,212,.35), 0 12px 40px -12px rgba(6,182,212,.35);
+  }
+  .line-numbers {
+    padding: 14px 8px 14px 14px;
+    background: #0A0F1C;
+    color: #475569;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 20px;
+    text-align: right;
+    user-select: none;
+    white-space: pre;
+    overflow: hidden;
+    border-right: 1px solid #1E293B;
+  }
+  .editor-input {
+    width: 100%;
+    min-height: 480px;
+    max-height: 70vh;
+    padding: 14px 16px;
+    resize: vertical;
+    background: transparent;
+    color: #E2E8F0;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    line-height: 20px;
+    outline: none;
+    border: 0;
+    tab-size: 4;
+    -moz-tab-size: 4;
+    unicode-bidi: plaintext;
+  }
+  .editor-input::placeholder { color: #475569; }
+
+  /* Skeleton shimmer */
+  .skeleton {
+    background: linear-gradient(90deg, #0f1a2c 0%, #17253e 50%, #0f1a2c 100%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s linear infinite;
+    border-radius: 8px;
+  }
+  @keyframes shimmer {
+    0%   { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+
+  /* Buttons */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; padding:.65rem 1rem; border-radius:10px; font-weight:600; font-size:.875rem; letter-spacing:.01em; transition: all .25s ease; border:1px solid transparent; cursor:pointer; user-select:none; white-space: nowrap; }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn-primary { background: linear-gradient(180deg, #06B6D4 0%, #0891B2 100%); color:#031017; box-shadow: 0 8px 24px -10px rgba(6,182,212,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 32px -10px rgba(6,182,212,.75), inset 0 1px 0 rgba(255,255,255,.4); }
+  .btn-success { background: linear-gradient(180deg, #10B981 0%, #059669 100%); color:#02150E; box-shadow: 0 8px 24px -10px rgba(16,185,129,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+  .btn-success:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 32px -10px rgba(16,185,129,.75), inset 0 1px 0 rgba(255,255,255,.4); }
+  .btn-ghost { background: #0F172A; color:#E2E8F0; border:1px solid #1E293B; }
+  .btn-ghost:hover:not(:disabled) { background:#111C33; border-color:#334155; }
+  .btn-outline { background: transparent; color:#E2E8F0; border:1px solid #334155; }
+  .btn-outline:hover:not(:disabled) { background:#0F172A; border-color:#06B6D4; color:#22D3EE; }
+  .btn-danger { background: #1E293B; color:#FCA5A5; border:1px solid #334155; }
+  .btn-danger:hover:not(:disabled) { background:#2A1520; border-color:#F43F5E; color:#FDA4AF; }
+
+  /* Chips */
+  .chip { display:inline-flex; align-items:center; gap:.35rem; padding:.28rem .55rem; border-radius:999px; font-size:11px; letter-spacing:.02em; border:1px solid #1E293B; background:#0F172A; color:#94A3B8; }
+  .chip-on { border-color: rgba(6,182,212,.4); color:#22D3EE; background: rgba(6,182,212,.08); }
+  .chip-ok { border-color: rgba(16,185,129,.4); color:#34D399; background: rgba(16,185,129,.08); }
+
+  /* Sidebar item */
+  .side-item { display:flex; align-items:center; gap:.65rem; padding:.7rem .85rem; border-radius:12px; color:#94A3B8; cursor:pointer; border:1px solid transparent; transition: all .25s ease; }
+  .side-item:hover { background:#0F172A; color:#E2E8F0; border-color:#1E293B; }
+  .side-item.active { background: linear-gradient(180deg, rgba(6,182,212,.12), rgba(6,182,212,.04)); color:#E2E8F0; border-color: rgba(6,182,212,.35); box-shadow: 0 6px 22px -12px rgba(6,182,212,.55); }
+  .side-item .dot { width:6px; height:6px; border-radius:999px; background:#334155; }
+  .side-item.active .dot { background:#06B6D4; box-shadow: 0 0 12px #06B6D4; }
+
+  /* Card */
+  .card { background: linear-gradient(180deg, #0F172A 0%, #0C1424 100%); border: 1px solid #1E293B; border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.03); }
+  .card-hover { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+  .card-hover:hover { transform: translateY(-2px); border-color:#334155; box-shadow: 0 20px 40px -24px rgba(6,182,212,.25); }
+
+  /* Table */
+  .grid-scroll { max-height: 64vh; overflow: auto; border-radius: 12px; border: 1px solid #1E293B; }
+  table.data-grid { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  table.data-grid thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: #0F172A;
+    color: #94A3B8;
+    text-align: left;
+    font-weight: 600;
+    letter-spacing: .02em;
+    padding: 10px 12px;
+    border-bottom: 1px solid #1E293B;
+    white-space: nowrap;
+    user-select: none;
+    cursor: pointer;
+    transition: color .2s ease, background .2s ease;
+  }
+  table.data-grid thead th:hover { color:#E2E8F0; background:#111C33; }
+  table.data-grid thead th .sort-ind { display:inline-block; margin-left:6px; color:#475569; font-size:10px; }
+  table.data-grid thead th.sorted-asc .sort-ind,
+  table.data-grid thead th.sorted-desc .sort-ind { color:#22D3EE; }
+  table.data-grid tbody td {
+    padding: 9px 12px;
+    color: #E2E8F0;
+    border-bottom: 1px solid #111C33;
+    vertical-align: top;
+    white-space: pre-wrap;
+    word-break: break-word;
+    unicode-bidi: plaintext;
+  }
+  table.data-grid tbody tr:nth-child(even) td { background: #0B1220; }
+  table.data-grid tbody tr:hover td { background: rgba(6,182,212,0.06); }
+  table.data-grid tbody tr td:first-child { color:#64748B; font-family: 'JetBrains Mono', monospace; width: 56px; }
+  .empty-state { padding: 40px 20px; text-align:center; color:#64748B; }
+
+  /* Toast */
+  .toast-wrap { position: fixed; bottom: 22px; right: 22px; z-index: 60; display:flex; flex-direction:column; gap:10px; }
+  .toast { display:flex; align-items:center; gap:.75rem; padding:.85rem 1rem; min-width: 260px; max-width: 360px; background:#0F172A; border:1px solid #1E293B; color:#E2E8F0; border-radius: 12px; box-shadow: 0 20px 40px -18px rgba(0,0,0,.6); }
+  .toast.success { border-color: rgba(16,185,129,.4); box-shadow: 0 0 0 1px rgba(16,185,129,.15), 0 20px 40px -18px rgba(16,185,129,.35); }
+  .toast.info    { border-color: rgba(6,182,212,.4); box-shadow: 0 0 0 1px rgba(6,182,212,.15), 0 20px 40px -18px rgba(6,182,212,.35); }
+  .toast.error   { border-color: rgba(244,63,94,.4); box-shadow: 0 0 0 1px rgba(244,63,94,.15), 0 20px 40px -18px rgba(244,63,94,.35); }
+
+  /* Modal */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,15,.7); backdrop-filter: blur(6px); z-index: 55; display:flex; align-items:center; justify-content:center; padding: 20px; }
+  .modal-panel { width: min(560px, 100%); background: linear-gradient(180deg, #0F172A 0%, #0B1220 100%); border: 1px solid #1E293B; border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); animation: floatIn .3s ease-out both; }
+
+  /* Divider label */
+  .divlabel { display:flex; align-items:center; gap:.5rem; color:#64748B; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+  .divlabel::before, .divlabel::after { content:""; flex:1; height:1px; background:#1E293B; }
+
+  /* Focus ring */
+  input[type="text"], select { outline: none; }
+  input[type="text"]:focus, select:focus { box-shadow: 0 0 0 1px rgba(6,182,212,.5); border-color:#06B6D4; }
+
+  /* Sidebar mobile */
+  .sidebar { transition: transform .3s ease; }
+  @media (max-width: 1023px) {
+    .sidebar { position: fixed; top:0; left:0; height:100vh; z-index: 40; transform: translateX(-105%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop { position: fixed; inset:0; background: rgba(2,6,15,.6); z-index: 35; }
+  }
+
+  /* Highlight matches in table */
+  mark.search-hit { background: rgba(34,211,238,.22); color:#E0F7FA; padding:0 2px; border-radius:3px; }
+
+  /* Utility: mono */
+  .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+  /* Kbd tag */
+  .kbd { display:inline-block; padding: 1px 6px; border-radius:6px; border:1px solid #334155; background:#0F172A; color:#94A3B8; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+  /* Small info bar tab */
+  .tab { padding:.4rem .8rem; border-radius:8px; color:#94A3B8; font-size:12.5px; cursor:pointer; border:1px solid transparent; }
+  .tab.active { color:#22D3EE; background: rgba(6,182,212,.08); border-color: rgba(6,182,212,.3); }
+  .tab:hover:not(.active){ color:#E2E8F0; }
+
+  /* Truncated cell */
+  .trunc-cell { max-width: 320px; }
+
+  /* Custom checkbox */
+  .cb { position: relative; display:inline-flex; align-items:center; gap:.5rem; cursor:pointer; color:#94A3B8; font-size:12.5px; user-select:none; }
+  .cb input { position:absolute; opacity:0; pointer-events:none; }
+  .cb .box { width:16px; height:16px; border-radius:5px; background:#0F172A; border:1px solid #334155; display:flex; align-items:center; justify-content:center; transition: all .2s ease; }
+  .cb input:checked + .box { background:#06B6D4; border-color:#06B6D4; }
+  .cb input:checked + .box::after { content:""; width:8px; height:5px; border-left:2px solid #031017; border-bottom:2px solid #031017; transform: rotate(-45deg) translate(1px,-1px); }
+  .cb:hover .box { border-color:#06B6D4; }
+
+  /* Toolbar select styling */
+  .field {
+    background:#0F172A;
+    border:1px solid #1E293B;
+    color:#E2E8F0;
+    padding: .5rem .7rem;
+    border-radius: 10px;
+    font-size: 13px;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .field:hover { border-color:#334155; }
+  .field:focus { border-color:#06B6D4; box-shadow: 0 0 0 1px rgba(6,182,212,.35); }
+
+  /* Highlighted brand mark */
+  .brand-mark {
+    background: linear-gradient(135deg, #06B6D4, #22D3EE 50%, #10B981);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  /* Row action link */
+  .link-cyan { color:#22D3EE; }
+  .link-cyan:hover { color:#67E8F9; text-decoration: underline; }
+</style>
+</head>
+
+<body class="ambient min-h-screen">
+
+<!-- Top Bar (mobile trigger) -->
+<div class="lg:hidden sticky top-0 z-30 flex items-center justify-between p-3 bg-obsidian/85 backdrop-blur border-b border-slate2">
+  <button id="mobileMenuBtn" class="btn btn-ghost" aria-label="Open menu">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    Menu
+  </button>
+  <div class="flex items-center gap-2">
+    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan1 to-emerald1 flex items-center justify-center text-obsidian font-black">D</div>
+    <div class="font-bold brand-mark">DataCleaner</div>
+  </div>
+  <div class="w-10"></div>
+</div>
+
+<div class="flex min-h-screen">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar w-72 shrink-0 border-r border-slate2 bg-panel/70 backdrop-blur-xl">
+    <div class="h-full flex flex-col p-4">
+      <div class="flex items-center gap-3 px-2 py-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan1 to-emerald1 flex items-center justify-center text-obsidian font-black text-lg shadow-glow">D</div>
+        <div>
+          <div class="text-lg font-bold tracking-tight brand-mark">DataCleaner</div>
+          <div class="text-[11px] text-mute tracking-wider uppercase">Universal Formatter Pro</div>
+        </div>
+      </div>
+
+      <nav class="mt-2 space-y-1">
+        <div class="side-item active" data-nav="clean">
+          <span class="dot"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v4H4zM4 12h10v4H4zM4 20h16"/></svg>
+          <span>Clean & Format</span>
+        </div>
+        <div class="side-item" data-nav="preview">
+          <span class="dot"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+          <span>Live Table</span>
+        </div>
+        <div class="side-item" data-nav="export">
+          <span class="dot"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 21h16"/></svg>
+          <span>Export</span>
+        </div>
+        <div class="side-item" data-nav="options">
+          <span class="dot"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span>Cleaning Options</span>
+        </div>
+        <div class="side-item" data-nav="samples">
+          <span class="dot"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12l4 4v12H4z"/><path d="M14 4v6h6"/></svg>
+          <span>Sample Datasets</span>
+        </div>
+        <div class="side-item" data-nav="about">
+          <span class="dot"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg>
+          <span>About & Shortcuts</span>
+        </div>
+      </nav>
+
+      <div class="mt-6 divlabel">Status</div>
+      <div class="mt-3 space-y-2">
+        <div class="flex items-center justify-between text-xs text-mute">
+          <span>Encoding</span><span id="statEnc" class="chip chip-ok">UTF-8 Guard</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-mute">
+          <span>Detected Delimiter</span><span id="statDelim" class="chip">—</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-mute">
+          <span>Rows × Cols</span><span id="statDims" class="chip">0 × 0</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-mute">
+          <span>Arabic Text</span><span id="statAr" class="chip">Not detected</span>
+        </div>
+      </div>
+
+      <div class="mt-auto pt-4">
+        <div class="card p-3 text-xs text-mute">
+          <div class="text-ink font-semibold mb-1">Pro Tip</div>
+          Press <span class="kbd">⌘</span>/<span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to run <span class="text-cyan2 font-semibold">Smart Clean</span>.
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[11px] text-mute">
+          <span>v1.0 · Client-side only</span>
+          <span class="chip chip-ok">Offline Ready</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div id="sidebarBackdrop" class="sidebar-backdrop hidden lg:hidden" aria-hidden="true"></div>
+
+  <!-- Main -->
+  <main class="flex-1 min-w-0">
+    <!-- Header -->
+    <header class="p-5 md:p-8 border-b border-slate2/70 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="chip chip-on"><span class="w-1.5 h-1.5 rounded-full bg-cyan1 shadow-[0_0_10px_#06B6D4] inline-block"></span> Live</span>
+          <span class="chip">Zero-Server</span>
+          <span class="chip">Arabic / RTL Safe</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">
+          Premium <span class="brand-mark">Universal Data Cleaner</span>
+        </h1>
+        <p class="text-mute text-sm mt-1 max-w-2xl">Paste any messy CSV, TSV, spreadsheet copy, or corrupted table &mdash; instantly clean, normalize UTF‑8, and export to Excel, CSV, or JSON. Fully client‑side. Nothing leaves your browser.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnLoadSample" class="btn btn-ghost" title="Load a sample dataset">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M14 4v6h6"/></svg>
+          Load Sample
+        </button>
+        <button id="btnPasteClip" class="btn btn-ghost" title="Paste from clipboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="4" width="10" height="4" rx="1"/><path d="M7 6H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2"/></svg>
+          Paste
+        </button>
+        <button id="btnClearAll" class="btn btn-danger" title="Clear input & table">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg>
+          Clear
+        </button>
+      </div>
+    </header>
+
+    <!-- Bento Grid -->
+    <section class="p-5 md:p-8 space-y-6">
+
+      <!-- Stat tiles (bento row) -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="card card-hover p-4 relative overflow-hidden">
+          <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-cyan1/10 blur-2xl"></div>
+          <div class="text-mute text-xs uppercase tracking-wider">Rows</div>
+          <div class="text-3xl font-extrabold mt-1" id="tileRows">0</div>
+          <div class="text-[11px] text-mute mt-1">After clean</div>
+        </div>
+        <div class="card card-hover p-4 relative overflow-hidden">
+          <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-emerald1/10 blur-2xl"></div>
+          <div class="text-mute text-xs uppercase tracking-wider">Columns</div>
+          <div class="text-3xl font-extrabold mt-1" id="tileCols">0</div>
+          <div class="text-[11px] text-mute mt-1">Detected schema</div>
+        </div>
+        <div class="card card-hover p-4 relative overflow-hidden">
+          <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-cyan1/10 blur-2xl"></div>
+          <div class="text-mute text-xs uppercase tracking-wider">Chars Fixed</div>
+          <div class="text-3xl font-extrabold mt-1" id="tileFixed">0</div>
+          <div class="text-[11px] text-mute mt-1">Spaces • Tabs • Symbols</div>
+        </div>
+        <div class="card card-hover p-4 relative overflow-hidden">
+          <div class="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-emerald1/10 blur-2xl"></div>
+          <div class="text-mute text-xs uppercase tracking-wider">Empty Removed</div>
+          <div class="text-3xl font-extrabold mt-1" id="tileEmpty">0</div>
+          <div class="text-[11px] text-mute mt-1">Rows & columns</div>
+        </div>
+      </div>
+
+      <!-- Options bar -->
+      <div id="secOptions" class="card p-4 md:p-5">
+        <div class="flex flex-wrap items-center gap-4 justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-cyan1/15 text-cyan2 flex items-center justify-center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+            </div>
+            <div>
+              <div class="font-semibold">Cleaning Options</div>
+              <div class="text-xs text-mute">Fine‑tune how DataCleaner rebuilds your rows and columns.</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="text-xs text-mute">Delimiter</label>
+            <select id="optDelim" class="field">
+              <option value="auto">Auto‑detect</option>
+              <option value=",">Comma  ,</option>
+              <option value=";">Semicolon  ;</option>
+              <option value="\t">Tab  \t</option>
+              <option value="|">Pipe  |</option>
+              <option value=" ">Space</option>
+            </select>
+
+            <label class="cb">
+              <input type="checkbox" id="optHeader" checked><span class="box"></span>First row is header
+            </label>
+            <label class="cb">
+              <input type="checkbox" id="optTrim" checked><span class="box"></span>Trim spaces
+            </label>
+            <label class="cb">
+              <input type="checkbox" id="optCollapse" checked><span class="box"></span>Collapse double spaces
+            </label>
+            <label class="cb">
+              <input type="checkbox" id="optDropEmpty" checked><span class="box"></span>Drop empty rows
+            </label>
+            <label class="cb">
+              <input type="checkbox" id="optNormalizeAr" checked><span class="box"></span>Normalize Arabic
+            </label>
+            <label class="cb">
+              <input type="checkbox" id="optRemoveTashkeel"><span class="box"></span>Remove Tashkeel
+            </label>
+            <label class="cb">
+              <input type="checkbox" id="optArDigits"><span class="box"></span>Convert Arabic → Latin digits
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Split-pane: Input | Preview -->
+      <div id="secClean" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- Input -->
+        <div class="card p-4 md:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-cyan1/15 text-cyan2 flex items-center justify-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold">Raw Data Input</div>
+                <div class="text-xs text-mute">Paste CSV / TSV / spreadsheet copy — Arabic safe.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="chip" id="inputChars">0 chars</span>
+              <span class="chip" id="inputLines">0 lines</span>
+            </div>
+          </div>
+
+          <div class="editor-wrap">
+            <div id="lineNumbers" class="line-numbers">1</div>
+            <textarea id="rawInput" class="editor-input" spellcheck="false" wrap="off"
+              placeholder="Paste anything…  Example:&#10;name,age,city&#10;أحمد,32,القاهرة&#10;Sara,27,Dubai&#10;&#10;Or tab-separated from Excel/Sheets…"></textarea>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <button id="btnClean" class="btn btn-primary shadow-glow animate-pulseGlow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 4.6L19 9.5l-4.1 3.4L16 18l-4-2.6L8 18l1.1-5.1L5 9.5l5.1-1.9z"/></svg>
+              Smart Clean
+              <span class="kbd">⌘/Ctrl</span><span class="kbd">↵</span>
+            </button>
+            <button id="btnOnlyPreview" class="btn btn-outline">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              Preview Only
+            </button>
+            <div class="text-[11px] text-mute ml-auto flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald1 shadow-[0_0_10px_#10B981]"></span>
+              Runs 100% in your browser
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview -->
+        <div id="secPreview" class="card p-4 md:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-emerald1/15 text-emerald1 flex items-center justify-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold">Live Interactive Preview</div>
+                <div class="text-xs text-mute">Searchable • Sortable • RTL‑aware.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative">
+                <svg class="absolute top-1/2 left-2.5 -translate-y-1/2 text-mute" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                <input id="tblSearch" type="text" class="field pl-8 w-56" placeholder="Search all cells…">
+              </div>
+              <select id="tblPageSize" class="field">
+                <option value="25">25 / page</option>
+                <option value="50" selected>50 / page</option>
+                <option value="100">100 / page</option>
+                <option value="500">500 / page</option>
+                <option value="0">All</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="tableHost" class="grid-scroll">
+            <div class="empty-state">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="1.6" class="mx-auto mb-3"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+              <div class="text-ink font-medium">No data yet</div>
+              <div class="text-xs mt-1">Paste raw data on the left and press <span class="text-cyan2 font-semibold">Smart Clean</span>.</div>
+            </div>
+          </div>
+
+          <!-- Skeleton (hidden by default) -->
+          <div id="tableSkeleton" class="hidden mt-3 space-y-2">
+            <div class="skeleton h-8 w-full"></div>
+            <div class="skeleton h-6 w-full"></div>
+            <div class="skeleton h-6 w-11/12"></div>
+            <div class="skeleton h-6 w-10/12"></div>
+            <div class="skeleton h-6 w-full"></div>
+            <div class="skeleton h-6 w-9/12"></div>
+          </div>
+
+          <!-- Pagination -->
+          <div id="tblPager" class="hidden mt-3 flex items-center justify-between text-xs text-mute">
+            <div>Showing <span id="tblFrom">0</span>–<span id="tblTo">0</span> of <span id="tblTotal">0</span> rows</div>
+            <div class="flex items-center gap-1">
+              <button id="pagePrev" class="btn btn-ghost !py-1 !px-2">Prev</button>
+              <span id="pageInfo" class="chip">Page 1 / 1</span>
+              <button id="pageNext" class="btn btn-ghost !py-1 !px-2">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export -->
+      <div id="secExport" class="card p-5">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-cyan1/15 text-cyan2 flex items-center justify-center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 21h16"/></svg>
+            </div>
+            <div>
+              <div class="font-semibold">Premium Instant Exporters</div>
+              <div class="text-xs text-mute">All exports are generated locally with proper UTF‑8 encoding.</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs text-mute">File name</label>
+            <input id="exportName" type="text" value="cleaned-data" class="field w-56">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button id="btnXlsx" class="card card-hover p-5 text-left group transition-all duration-300">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-emerald1/15 text-emerald1 flex items-center justify-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold group-hover:text-emerald-300 transition-colors">Premium Excel (.xlsx)</div>
+                <div class="text-xs text-mute">Beautiful, natively encoded workbook</div>
+              </div>
+            </div>
+            <div class="mt-3 chip chip-ok">SheetJS · UTF‑8 · RTL Safe</div>
+          </button>
+
+          <button id="btnCsv" class="card card-hover p-5 text-left group transition-all duration-300">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-cyan1/15 text-cyan2 flex items-center justify-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 4v16M16 4v16"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold group-hover:text-cyan-300 transition-colors">Clean CSV (.csv)</div>
+                <div class="text-xs text-mute">Comma‑separated + BOM UTF‑8</div>
+              </div>
+            </div>
+            <div class="mt-3 chip chip-on">RFC 4180 · Excel‑Ready</div>
+          </button>
+
+          <button id="btnJson" class="card card-hover p-5 text-left group transition-all duration-300">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-cyan1/15 text-cyan2 flex items-center justify-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2"/><path d="M16 3h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold group-hover:text-cyan-300 transition-colors">Copy Formatted JSON</div>
+                <div class="text-xs text-mute">Pretty‑printed structured array</div>
+              </div>
+            </div>
+            <div class="mt-3 chip chip-on">Clipboard · Pretty · UTF‑8</div>
+          </button>
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button id="btnDownloadJson" class="btn btn-ghost w-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 21h16"/></svg>
+            Download JSON file
+          </button>
+          <button id="btnDownloadTsv" class="btn btn-ghost w-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 21h16"/></svg>
+            Download TSV
+          </button>
+          <button id="btnDownloadHtml" class="btn btn-ghost w-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 21h16"/></svg>
+            Download Styled HTML
+          </button>
+        </div>
+      </div>
+
+      <!-- About & Samples & Shortcuts -->
+      <div id="secSamples" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-cyan1/15 text-cyan2 flex items-center justify-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12l4 4v12H4z"/><path d="M14 4v6h6"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold">Sample Datasets</div>
+                <div class="text-xs text-mute">One click to try DataCleaner instantly.</div>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button class="btn btn-ghost sample-btn" data-sample="ar">Arabic Employees</button>
+            <button class="btn btn-ghost sample-btn" data-sample="tsv">Excel Tab Paste</button>
+            <button class="btn btn-ghost sample-btn" data-sample="messy">Messy Spaces &amp; Tabs</button>
+            <button class="btn btn-ghost sample-btn" data-sample="pipe">Pipe‑delimited Log</button>
+          </div>
+        </div>
+
+        <div id="secAbout" class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-emerald1/15 text-emerald1 flex items-center justify-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg>
+              </div>
+              <div>
+                <div class="font-semibold">Keyboard Shortcuts</div>
+                <div class="text-xs text-mute">Speed up your workflow.</div>
+              </div>
+            </div>
+          </div>
+          <div class="space-y-2 text-sm">
+            <div class="flex items-center justify-between"><span class="text-mute">Run Smart Clean</span><span><span class="kbd">⌘/Ctrl</span> + <span class="kbd">↵</span></span></div>
+            <div class="flex items-center justify-between"><span class="text-mute">Focus Search</span><span><span class="kbd">/</span></span></div>
+            <div class="flex items-center justify-between"><span class="text-mute">Export Excel</span><span><span class="kbd">⌘/Ctrl</span> + <span class="kbd">E</span></span></div>
+            <div class="flex items-center justify-between"><span class="text-mute">Copy JSON</span><span><span class="kbd">⌘/Ctrl</span> + <span class="kbd">J</span></span></div>
+            <div class="flex items-center justify-between"><span class="text-mute">Clear All</span><span><span class="kbd">⌘/Ctrl</span> + <span class="kbd">⇧</span> + <span class="kbd">⌫</span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="text-center text-mute text-xs py-6">
+        Crafted for premium teams · 100% client-side · No data leaves your browser · &copy; <span id="year"></span> Premium DataCleaner
+      </footer>
+
+    </section>
+  </main>
+</div>
+
+<!-- Toast Container -->
+<div id="toasts" class="toast-wrap"></div>
+
+<script>
+/* =========================================================
+   Premium Data Cleaner — Vanilla JS Core
+   All logic runs 100% client-side. UTF-8 / Arabic safe.
+   ========================================================= */
+(function(){
+  'use strict';
+
+  // ---------- State ----------
+  const state = {
+    rawText: '',
+    delimiter: 'auto',
+    detected: '',
+    headers: [],
+    rows: [],
+    filteredRows: [],
+    sortCol: -1,
+    sortDir: 0, // 0 none, 1 asc, -1 desc
+    page: 1,
+    pageSize: 50,
+    search: '',
+    stats: { fixed: 0, empty: 0 },
+  };
+
+  // ---------- Utils ----------
+  const $ = (sel, ctx=document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+
+  function esc(s){
+    return String(s)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;')
+      .replace(/'/g,'&#039;');
+  }
+
+  function toast(message, type){
+    type = type || 'info';
+    const wrap = $('#toasts');
+    const el = document.createElement('div');
+    el.className = 'toast '+type+' animate-toastIn';
+    const icons = {
+      success: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.4"><path d="M5 13l4 4L19 7"/></svg>',
+      info:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg>',
+      error:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FCA5A5" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg>',
+    };
+    el.innerHTML = '<div class="shrink-0">'+icons[type]+'</div><div class="text-sm">'+esc(message)+'</div>';
+    wrap.appendChild(el);
+    setTimeout(function(){
+      el.classList.remove('animate-toastIn');
+      el.classList.add('animate-toastOut');
+      setTimeout(function(){ el.remove(); }, 260);
+    }, 2600);
+  }
+
+  // ---------- Line numbers ----------
+  const rawInput = $('#rawInput');
+  const lineNumbers = $('#lineNumbers');
+  function renderLineNumbers(){
+    const lines = rawInput.value === '' ? 1 : rawInput.value.split(/\r\n|\r|\n/).length;
+    let out = '';
+    for (let i=1; i<=lines; i++) out += i+'\n';
+    lineNumbers.textContent = out.replace(/\n$/, '');
+    $('#inputLines').textContent = lines + ' lines';
+    $('#inputChars').textContent = rawInput.value.length.toLocaleString() + ' chars';
+  }
+  rawInput.addEventListener('input', function(){
+    state.rawText = rawInput.value;
+    renderLineNumbers();
+    updateArabicChip();
+  });
+  rawInput.addEventListener('scroll', function(){
+    lineNumbers.scrollTop = rawInput.scrollTop;
+  });
+  // Tab key insertion
+  rawInput.addEventListener('keydown', function(e){
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = rawInput.selectionStart, end = rawInput.selectionEnd;
+      rawInput.value = rawInput.value.slice(0,start) + '\t' + rawInput.value.slice(end);
+      rawInput.selectionStart = rawInput.selectionEnd = start + 1;
+      renderLineNumbers();
+    }
+  });
+
+  function updateArabicChip(){
+    const hasAr = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/.test(rawInput.value);
+    const chip = $('#statAr');
+    chip.textContent = hasAr ? 'Detected' : 'Not detected';
+    chip.className = 'chip ' + (hasAr ? 'chip-ok' : '');
+  }
+
+  // ---------- Detection ----------
+  function detectDelimiter(text){
+    // Sample first ~40 non-empty lines
+    const lines = text.split(/\r\n|\r|\n/).filter(function(l){ return l.trim() !== ''; }).slice(0, 40);
+    if (lines.length === 0) return ',';
+    const candidates = ['\t','|',';',',',' '];
+    let best = ',', bestScore = -Infinity;
+    candidates.forEach(function(d){
+      const counts = lines.map(function(l){
+        // count outside quotes
+        let n=0, inq=false;
+        for (let i=0;i<l.length;i++){
+          const ch=l[i];
+          if (ch === '"') inq = !inq;
+          else if (!inq && ch === d) n++;
+        }
+        return n;
+      });
+      const avg = counts.reduce(function(a,b){return a+b;},0)/counts.length;
+      if (avg < 1) return;
+      const variance = counts.reduce(function(s,n){return s + Math.pow(n-avg,2);},0)/counts.length;
+      // higher avg + lower variance = better
+      const score = avg - variance*2;
+      if (score > bestScore){ bestScore = score; best = d; }
+    });
+    return best;
+  }
+
+  function delimiterLabel(d){
+    return d === '\t' ? 'Tab (\\t)' :
+           d === ',' ? 'Comma  ,' :
+           d === ';' ? 'Semicolon  ;' :
+           d === '|' ? 'Pipe  |' :
+           d === ' ' ? 'Space' : d;
+  }
+
+  // ---------- Encoding / Normalization ----------
+  // Common mojibake fixes for Arabic when a CP-1256 stream is misread as UTF-8 / Latin-1.
+  function fixMojibake(s){
+    if (!s) return s;
+    let out = s;
+
+    // Replacement character
+    out = out.replace(/�/g, '');
+
+    // Try to reinterpret Latin-1-encoded UTF-8 (common "Ø£", "Ù…" mojibake).
+    if (/Ã.|Ø.|Ù.|Ú./.test(out)) {
+      try {
+        const bytes = new Uint8Array(out.length);
+        let ok = true;
+        for (let i=0;i<out.length;i++){
+          const c = out.charCodeAt(i);
+          if (c > 0xFF) { ok = false; break; }
+          bytes[i] = c;
+        }
+        if (ok) {
+          const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+          // Accept only if decoded now contains proper Arabic and drops mojibake markers.
+          if (/[؀-ۿ]/.test(decoded) && !/Ø.|Ù.|Ã.|Ú./.test(decoded)) {
+            out = decoded;
+          }
+        }
+      } catch(e){ /* keep original */ }
+    }
+
+    // Strip zero-width characters + BOM (not needed inside cells).
+    out = out.replace(/[​‌‍‎‏﻿]/g, '');
+    // Normalize NBSP → space.
+    out = out.replace(/ /g, ' ');
+    return out;
+  }
+
+  // Normalize Arabic letters (optional pass): alef forms, ya, ta marbuta.
+  function normalizeArabic(s){
+    if (!s) return s;
+    return s
+      .replace(/[أإآٱ]/g, 'ا') // Alef variants → ا
+      .replace(/ى/g, 'ي')                     // Alef Maksura → ي
+      .replace(/ة/g, 'ه');                    // Ta Marbuta → ه
+  }
+  function removeTashkeel(s){
+    return s ? s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭ]/g,'') : s;
+  }
+  function arDigitsToLatin(s){
+    if (!s) return s;
+    return s
+      .replace(/[٠-٩]/g, function(d){ return String.fromCharCode(d.charCodeAt(0)-0x0660+48); })
+      .replace(/[۰-۹]/g, function(d){ return String.fromCharCode(d.charCodeAt(0)-0x06F0+48); });
+  }
+
+  // ---------- CSV Parser (RFC 4180-ish, delimiter-agnostic, quote-safe) ----------
+  function parseDelimited(text, delim){
+    const rows = [];
+    let field = '', row = [], inQuotes = false;
+    const len = text.length;
+    for (let i=0; i<len; i++){
+      const ch = text[i];
+      if (inQuotes){
+        if (ch === '"'){
+          if (text[i+1] === '"'){ field += '"'; i++; }
+          else { inQuotes = false; }
+        } else field += ch;
+      } else {
+        if (ch === '"'){ inQuotes = true; }
+        else if (ch === delim){ row.push(field); field = ''; }
+        else if (ch === '\r'){ /* skip; handle at \n */ }
+        else if (ch === '\n'){ row.push(field); rows.push(row); row = []; field = ''; }
+        else field += ch;
+      }
+    }
+    // last field / row
+    if (field.length > 0 || row.length > 0){
+      row.push(field); rows.push(row);
+    }
+    return rows;
+  }
+
+  // ---------- Core Clean ----------
+  function smartClean(){
+    const raw = rawInput.value || '';
+    if (raw.trim() === ''){
+      toast('Nothing to clean — paste some data first.', 'info');
+      return;
+    }
+
+    showSkeleton(true);
+
+    // Async-ish for perceived responsiveness
+    setTimeout(function(){
+      try {
+        let text = raw;
+
+        // Encoding guard
+        const beforeLen = text.length;
+        text = fixMojibake(text);
+        // Normalize Windows line endings
+        text = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        // Strip trailing whitespace on each line
+        text = text.split('\n').map(function(l){ return l.replace(/[\t ]+$/,''); }).join('\n');
+        // Drop trailing empty lines
+        text = text.replace(/\n+$/,'');
+
+        // Detect delimiter
+        const optDelim = $('#optDelim').value;
+        let delim = optDelim === 'auto' ? detectDelimiter(text) : (optDelim === '\\t' ? '\t' : optDelim);
+        // Guard: if only 1 col detected but has commas, prefer comma; else if has tabs prefer tab
+        if (optDelim === 'auto'){
+          const first = text.split('\n')[0] || '';
+          if (delim === ' ' && !/  /.test(first)) {
+            if (/,/.test(first)) delim = ',';
+            else if (/\t/.test(first)) delim = '\t';
+          }
+        }
+        state.detected = delim;
+
+        // Parse
+        let matrix = parseDelimited(text, delim);
+
+        // Per-cell cleaning
+        const trim = $('#optTrim').checked;
+        const collapse = $('#optCollapse').checked;
+        const dropEmpty = $('#optDropEmpty').checked;
+        const normAr = $('#optNormalizeAr').checked;
+        const remTash = $('#optRemoveTashkeel').checked;
+        const arDigits = $('#optArDigits').checked;
+
+        let fixedCount = 0;
+        matrix = matrix.map(function(row){
+          return row.map(function(cell){
+            const before = cell;
+            let v = cell == null ? '' : String(cell);
+            v = fixMojibake(v);
+            if (collapse) v = v.replace(/[ \t]{2,}/g, ' ');
+            if (trim) v = v.trim();
+            if (normAr) v = normalizeArabic(v);
+            if (remTash) v = removeTashkeel(v);
+            if (arDigits) v = arDigitsToLatin(v);
+            if (v !== before) fixedCount += Math.max(0, before.length - v.length + 1);
+            return v;
+          });
+        });
+
+        // Drop fully empty rows
+        let emptyRemoved = 0;
+        if (dropEmpty){
+          const before = matrix.length;
+          matrix = matrix.filter(function(r){
+            return r.some(function(c){ return c && c.trim() !== ''; });
+          });
+          emptyRemoved += (before - matrix.length);
+        }
+
+        // Normalize to same column count (pad/truncate)
+        const maxCols = matrix.reduce(function(m,r){ return Math.max(m, r.length); }, 0);
+        // Drop columns that are entirely empty at the end
+        matrix = matrix.map(function(r){
+          const copy = r.slice();
+          while (copy.length < maxCols) copy.push('');
+          return copy;
+        });
+        // Trim empty rightmost columns (fully empty in all rows)
+        let colCount = maxCols;
+        for (let c = maxCols - 1; c >= 1; c--){
+          const allEmpty = matrix.every(function(r){ return !r[c] || String(r[c]).trim() === ''; });
+          if (allEmpty){ matrix.forEach(function(r){ r.pop(); }); colCount--; emptyRemoved++; }
+          else break;
+        }
+
+        // Headers
+        const headerOpt = $('#optHeader').checked;
+        let headers, rows;
+        if (headerOpt && matrix.length > 0){
+          headers = matrix[0].map(function(h, i){
+            const hv = (h==null ? '' : String(h)).trim();
+            return hv === '' ? ('Column ' + (i+1)) : hv;
+          });
+          rows = matrix.slice(1);
+        } else {
+          headers = [];
+          for (let i=0;i<colCount;i++) headers.push('Column ' + (i+1));
+          rows = matrix;
+        }
+        // Ensure uniqueness of header names
+        const seen = {};
+        headers = headers.map(function(h){
+          let base = h, k = 1;
+          while (seen[h]) { h = base + ' (' + (++k) + ')'; }
+          seen[h] = true;
+          return h;
+        });
+
+        state.headers = headers;
+        state.rows = rows;
+        state.filteredRows = rows.slice();
+        state.sortCol = -1; state.sortDir = 0;
+        state.page = 1;
+        state.stats = { fixed: fixedCount, empty: emptyRemoved };
+
+        // Update UI
+        $('#statDelim').textContent = delimiterLabel(delim);
+        $('#statDelim').className = 'chip chip-on';
+        $('#statDims').textContent = rows.length + ' × ' + headers.length;
+        $('#statDims').className = 'chip chip-on';
+        $('#tileRows').textContent = rows.length.toLocaleString();
+        $('#tileCols').textContent = headers.length.toLocaleString();
+        $('#tileFixed').textContent = fixedCount.toLocaleString();
+        $('#tileEmpty').textContent = emptyRemoved.toLocaleString();
+
+        showSkeleton(false);
+        renderTable();
+        toast('Cleaned '+rows.length+' rows × '+headers.length+' columns', 'success');
+      } catch(err){
+        console.error(err);
+        showSkeleton(false);
+        toast('Cleaning failed: '+err.message, 'error');
+      }
+    }, 250);
+  }
+
+  function showSkeleton(show){
+    const sk = $('#tableSkeleton');
+    const host = $('#tableHost');
+    if (show){
+      sk.classList.remove('hidden');
+      host.style.opacity = '.35';
+      host.style.pointerEvents = 'none';
+    } else {
+      sk.classList.add('hidden');
+      host.style.opacity = '1';
+      host.style.pointerEvents = '';
+    }
+  }
+
+  // ---------- Render Table ----------
+  function highlight(text, term){
+    if (!term) return esc(text);
+    const t = String(text);
+    const idx = t.toLowerCase().indexOf(term.toLowerCase());
+    if (idx < 0) return esc(t);
+    return esc(t.slice(0, idx)) + '<mark class="search-hit">' + esc(t.slice(idx, idx+term.length)) + '</mark>' + esc(t.slice(idx+term.length));
+  }
+
+  function applyFilterSort(){
+    const term = state.search.trim().toLowerCase();
+    let rows = state.rows;
+    if (term){
+      rows = rows.filter(function(r){
+        for (let i=0;i<r.length;i++){
+          if (String(r[i]).toLowerCase().indexOf(term) !== -1) return true;
+        }
+        return false;
+      });
+    }
+    if (state.sortCol >= 0 && state.sortDir !== 0){
+      const col = state.sortCol, dir = state.sortDir;
+      rows = rows.slice().sort(function(a,b){
+        const av = a[col] == null ? '' : String(a[col]);
+        const bv = b[col] == null ? '' : String(b[col]);
+        const an = parseFloat(av.replace(/[, ]/g,''));
+        const bn = parseFloat(bv.replace(/[, ]/g,''));
+        const bothNum = !isNaN(an) && !isNaN(bn) && av.match(/^-?[0-9., ]+$/) && bv.match(/^-?[0-9., ]+$/);
+        let cmp;
+        if (bothNum) cmp = an - bn;
+        else cmp = av.localeCompare(bv, undefined, { numeric: true, sensitivity: 'base' });
+        return cmp * dir;
+      });
+    }
+    state.filteredRows = rows;
+  }
+
+  function renderTable(){
+    const host = $('#tableHost');
+    if (!state.headers.length){
+      host.innerHTML = '<div class="empty-state">'
+        + '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="1.6" class="mx-auto mb-3"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>'
+        + '<div class="text-ink font-medium">No data yet</div>'
+        + '<div class="text-xs mt-1">Paste raw data on the left and press <span class="text-cyan2 font-semibold">Smart Clean</span>.</div>'
+        + '</div>';
+      $('#tblPager').classList.add('hidden');
+      return;
+    }
+    applyFilterSort();
+    const total = state.filteredRows.length;
+    const size = state.pageSize;
+    const pages = size === 0 ? 1 : Math.max(1, Math.ceil(total / size));
+    if (state.page > pages) state.page = pages;
+    if (state.page < 1) state.page = 1;
+    const from = size === 0 ? 0 : (state.page - 1) * size;
+    const to = size === 0 ? total : Math.min(total, from + size);
+    const slice = size === 0 ? state.filteredRows : state.filteredRows.slice(from, to);
+
+    const term = state.search.trim();
+    let html = '<table class="data-grid"><thead><tr>';
+    html += '<th title="Row number" style="width:56px">#</th>';
+    for (let c=0; c<state.headers.length; c++){
+      let cls = 'th-col';
+      let ind = '▲▼';
+      if (state.sortCol === c && state.sortDir === 1)  { cls += ' sorted-asc';  ind = '▲'; }
+      if (state.sortCol === c && state.sortDir === -1) { cls += ' sorted-desc'; ind = '▼'; }
+      html += '<th data-col="'+c+'" class="'+cls+'">'+esc(state.headers[c])+' <span class="sort-ind">'+ind+'</span></th>';
+    }
+    html += '</tr></thead><tbody>';
+    if (slice.length === 0){
+      html += '<tr><td colspan="'+(state.headers.length+1)+'"><div class="empty-state">No rows match your search.</div></td></tr>';
+    } else {
+      for (let r=0; r<slice.length; r++){
+        const globalIdx = (size === 0 ? 0 : from) + r + 1;
+        html += '<tr>';
+        html += '<td>'+globalIdx+'</td>';
+        const row = slice[r];
+        for (let c=0; c<state.headers.length; c++){
+          const val = row[c] == null ? '' : row[c];
+          html += '<td class="trunc-cell" dir="auto" title="'+esc(String(val))+'">'+highlight(val, term)+'</td>';
+        }
+        html += '</tr>';
+      }
+    }
+    html += '</tbody></table>';
+    host.innerHTML = html;
+
+    // sort click bindings
+    host.querySelectorAll('th[data-col]').forEach(function(th){
+      th.addEventListener('click', function(){
+        const c = parseInt(th.getAttribute('data-col'),10);
+        if (state.sortCol !== c){ state.sortCol = c; state.sortDir = 1; }
+        else if (state.sortDir === 1) state.sortDir = -1;
+        else if (state.sortDir === -1){ state.sortCol = -1; state.sortDir = 0; }
+        else state.sortDir = 1;
+        renderTable();
+      });
+    });
+
+    // pager
+    $('#tblFrom').textContent = total === 0 ? 0 : (from + 1);
+    $('#tblTo').textContent = to;
+    $('#tblTotal').textContent = total;
+    $('#pageInfo').textContent = 'Page ' + state.page + ' / ' + pages;
+    $('#pagePrev').disabled = state.page <= 1;
+    $('#pageNext').disabled = state.page >= pages;
+    $('#tblPager').classList.remove('hidden');
+  }
+
+  // ---------- Export helpers ----------
+  function download(filename, blob){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 100);
+  }
+
+  function currentDataAsArray(){
+    if (!state.headers.length){ toast('Nothing to export — clean data first.', 'info'); return null; }
+    return {
+      headers: state.headers.slice(),
+      rows: state.rows.slice()
+    };
+  }
+
+  function toCSV(headers, rows, delim, addBOM){
+    delim = delim || ',';
+    function esc(v){
+      const s = v == null ? '' : String(v);
+      if (s.indexOf('"') !== -1 || s.indexOf(delim) !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1){
+        return '"' + s.replace(/"/g,'""') + '"';
+      }
+      return s;
+    }
+    const lines = [];
+    lines.push(headers.map(esc).join(delim));
+    for (let i=0;i<rows.length;i++) lines.push(rows[i].map(esc).join(delim));
+    return (addBOM ? '﻿' : '') + lines.join('\r\n');
+  }
+
+  function exportCSV(){
+    const d = currentDataAsArray(); if (!d) return;
+    const csv = toCSV(d.headers, d.rows, ',', true);
+    download(($('#exportName').value || 'cleaned-data') + '.csv', new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    toast('CSV downloaded (UTF-8 BOM)', 'success');
+  }
+  function exportTSV(){
+    const d = currentDataAsArray(); if (!d) return;
+    const tsv = toCSV(d.headers, d.rows, '\t', true);
+    download(($('#exportName').value || 'cleaned-data') + '.tsv', new Blob([tsv], { type: 'text/tab-separated-values;charset=utf-8;' }));
+    toast('TSV downloaded (UTF-8 BOM)', 'success');
+  }
+  function exportXLSX(){
+    const d = currentDataAsArray(); if (!d) return;
+    if (typeof XLSX === 'undefined'){
+      toast('XLSX library unavailable offline — falling back to CSV.', 'info');
+      exportCSV();
+      return;
+    }
+    const aoa = [d.headers].concat(d.rows);
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    // Compute column widths (best-fit, capped)
+    const colWidths = d.headers.map(function(h, c){
+      let w = String(h).length;
+      for (let r=0;r<d.rows.length;r++){
+        const cell = d.rows[r][c];
+        if (cell != null){ const L = String(cell).length; if (L > w) w = L; }
+      }
+      return { wch: Math.min(60, Math.max(8, w + 2)) };
+    });
+    ws['!cols'] = colWidths;
+    // Freeze header row
+    ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{c:0,r:0}, e:{c:d.headers.length-1, r:d.rows.length} }) };
+
+    const wb = XLSX.utils.book_new();
+    wb.Props = {
+      Title: 'Cleaned Data',
+      Subject: 'Exported by Premium DataCleaner',
+      Author: 'DataCleaner',
+      CreatedDate: new Date()
+    };
+    XLSX.utils.book_append_sheet(wb, ws, 'Cleaned Data');
+    XLSX.writeFile(wb, ($('#exportName').value || 'cleaned-data') + '.xlsx', { bookType:'xlsx', compression: true });
+    toast('Excel workbook exported', 'success');
+  }
+
+  function toJSON(headers, rows){
+    return rows.map(function(r){
+      const obj = {};
+      for (let i=0;i<headers.length;i++) obj[headers[i]] = r[i] == null ? '' : r[i];
+      return obj;
+    });
+  }
+  function copyJSON(){
+    const d = currentDataAsArray(); if (!d) return;
+    const json = JSON.stringify(toJSON(d.headers, d.rows), null, 2);
+    const text = json;
+    (async function(){
+      try {
+        if (navigator.clipboard && window.isSecureContext){
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly','');
+          ta.style.position='absolute'; ta.style.left='-9999px';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        toast('Formatted JSON copied to clipboard', 'success');
+      } catch(e){
+        toast('Copy failed — downloading JSON instead.', 'error');
+        download(($('#exportName').value || 'cleaned-data') + '.json', new Blob([text], {type:'application/json;charset=utf-8;'}));
+      }
+    })();
+  }
+  function downloadJSON(){
+    const d = currentDataAsArray(); if (!d) return;
+    const json = JSON.stringify(toJSON(d.headers, d.rows), null, 2);
+    download(($('#exportName').value || 'cleaned-data') + '.json', new Blob(['﻿'+json], { type:'application/json;charset=utf-8;' }));
+    toast('JSON downloaded', 'success');
+  }
+  function downloadHTML(){
+    const d = currentDataAsArray(); if (!d) return;
+    const rowsHtml = d.rows.map(function(r){
+      return '<tr>'+r.map(function(v){ return '<td dir="auto">'+esc(v==null?'':v)+'</td>'; }).join('')+'</tr>';
+    }).join('');
+    const html = '<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>'+esc($('#exportName').value || 'cleaned-data')+'</title>'
+      + '<style>'
+      + 'body{font-family:Inter,Segoe UI,Arial,sans-serif;padding:24px;color:#0f172a;background:#f8fafc;}'
+      + 'h1{font-size:18px;margin:0 0 12px;}'
+      + 'table{border-collapse:collapse;width:100%;background:#fff;box-shadow:0 8px 24px -12px rgba(0,0,0,.15);border-radius:12px;overflow:hidden;}'
+      + 'th,td{padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px;vertical-align:top;unicode-bidi:plaintext;}'
+      + 'th{background:#0f172a;color:#e2e8f0;position:sticky;top:0;}'
+      + 'tr:nth-child(even) td{background:#f1f5f9;}'
+      + '</style></head><body><h1>'+esc($('#exportName').value || 'cleaned-data')+'</h1>'
+      + '<table><thead><tr>'+d.headers.map(function(h){return '<th>'+esc(h)+'</th>';}).join('')+'</tr></thead>'
+      + '<tbody>'+rowsHtml+'</tbody></table></body></html>';
+    download(($('#exportName').value || 'cleaned-data') + '.html', new Blob(['﻿'+html], { type:'text/html;charset=utf-8;' }));
+    toast('Styled HTML downloaded', 'success');
+  }
+
+  // ---------- Samples ----------
+  const SAMPLES = {
+    ar:
+`id,name,department,city,salary,joined
+1,أحمد الشريف,هندسة البرمجيات,القاهرة,15000,2022-05-14
+2,فاطمة عبدالله,التسويق الرقمي,دبي,18500,2021-11-02
+3,محمد إبراهيم,المبيعات,الرياض,12250,2023-01-19
+4,Sara O'Connor,Engineering,New York,21000,2020-08-30
+5,Léa Dupont,Design,Paris,17800,2022-03-12
+6,يوسف الحمود,دعم فني,عمّان,9800,2024-02-05`,
+
+    tsv:
+`Product\tCategory\tPrice\tStock\tSKU
+MacBook Pro 14"\tLaptops\t1999\t23\tMBP14-M3
+iPad Air\tTablets\t599\t51\tIPAD-AIR-2024
+Sony WH-1000XM5\tHeadphones\t399\t18\tSONY-XM5
+Kindle Paperwhite\tE-readers\t149\t120\tKPW-11
+GoPro HERO12\tCameras\t399\t34\tGPRO-H12`,
+
+    messy:
+`  name ,   role,   city  ,   score
+ John   Doe,   Engineer  ,   New   York  ,  95
+ Alice     Smith  ,    Designer  ,    London    ,   87
+   Bob   Johnson,  Manager ,   Berlin ,   72
+   Yasmin  Al‑Ahmad ,  Analyst  ,  Cairo  ,   88
+`,
+
+    pipe:
+`ts|level|service|message
+2026-06-01T09:14:22Z|INFO|api|Request /login succeeded
+2026-06-01T09:14:24Z|WARN|auth|Rate limit near threshold
+2026-06-01T09:14:29Z|ERROR|db|Connection reset (retrying)
+2026-06-01T09:14:31Z|INFO|api|Request /checkout succeeded
+2026-06-01T09:14:35Z|INFO|worker|Job #4821 completed in 1.2s`,
+  };
+
+  // ---------- Navigation (side items) ----------
+  $$('.side-item').forEach(function(item){
+    item.addEventListener('click', function(){
+      $$('.side-item').forEach(function(x){ x.classList.remove('active'); });
+      item.classList.add('active');
+      const target = item.getAttribute('data-nav');
+      const map = { clean:'#secClean', preview:'#secPreview', export:'#secExport', options:'#secOptions', samples:'#secSamples', about:'#secAbout' };
+      const el = document.querySelector(map[target] || '#secClean');
+      if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+      if (window.innerWidth < 1024){ closeMobileSidebar(); }
+    });
+  });
+
+  // Mobile sidebar
+  function openMobileSidebar(){ $('#sidebar').classList.add('open'); $('#sidebarBackdrop').classList.remove('hidden'); }
+  function closeMobileSidebar(){ $('#sidebar').classList.remove('open'); $('#sidebarBackdrop').classList.add('hidden'); }
+  $('#mobileMenuBtn').addEventListener('click', openMobileSidebar);
+  $('#sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+
+  // ---------- Buttons ----------
+  $('#btnClean').addEventListener('click', smartClean);
+  $('#btnOnlyPreview').addEventListener('click', function(){
+    // Preview without heavy normalization: only line normalize + parse
+    if (rawInput.value.trim() === ''){ toast('Paste data first.','info'); return; }
+    const backup = { ...state };
+    const optDelim = $('#optDelim').value;
+    let delim = optDelim === 'auto' ? detectDelimiter(rawInput.value) : (optDelim === '\\t' ? '\t' : optDelim);
+    const matrix = parseDelimited(rawInput.value.replace(/\r\n/g,'\n'), delim);
+    if (matrix.length === 0){ toast('No rows detected.','info'); return; }
+    const headerOpt = $('#optHeader').checked;
+    let headers, rows;
+    if (headerOpt){ headers = matrix[0].map(function(h,i){ return (h||'').toString().trim() || ('Column '+(i+1)); }); rows = matrix.slice(1); }
+    else { headers = matrix[0].map(function(_,i){ return 'Column '+(i+1); }); rows = matrix; }
+    state.headers = headers; state.rows = rows; state.filteredRows = rows.slice();
+    state.detected = delim; state.page = 1; state.sortCol = -1; state.sortDir = 0;
+    $('#statDelim').textContent = delimiterLabel(delim);
+    $('#statDelim').className = 'chip chip-on';
+    $('#statDims').textContent = rows.length + ' × ' + headers.length;
+    $('#tileRows').textContent = rows.length.toLocaleString();
+    $('#tileCols').textContent = headers.length.toLocaleString();
+    renderTable();
+    toast('Preview generated (no cleaning applied)', 'info');
+  });
+
+  $('#btnClearAll').addEventListener('click', function(){
+    rawInput.value = '';
+    state.rawText=''; state.headers=[]; state.rows=[]; state.filteredRows=[];
+    state.page=1; state.sortCol=-1; state.sortDir=0; state.search='';
+    $('#tblSearch').value=''; $('#statDelim').textContent='—'; $('#statDelim').className='chip';
+    $('#statDims').textContent='0 × 0'; $('#statDims').className='chip';
+    $('#tileRows').textContent='0'; $('#tileCols').textContent='0';
+    $('#tileFixed').textContent='0'; $('#tileEmpty').textContent='0';
+    renderLineNumbers(); renderTable(); updateArabicChip();
+    toast('Cleared','info');
+  });
+
+  $('#btnLoadSample').addEventListener('click', function(){
+    rawInput.value = SAMPLES.ar;
+    state.rawText = rawInput.value;
+    renderLineNumbers(); updateArabicChip();
+    smartClean();
+  });
+
+  $$('.sample-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      const key = b.getAttribute('data-sample');
+      rawInput.value = SAMPLES[key] || '';
+      state.rawText = rawInput.value;
+      renderLineNumbers(); updateArabicChip();
+      smartClean();
+    });
+  });
+
+  $('#btnPasteClip').addEventListener('click', async function(){
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText){
+        const text = await navigator.clipboard.readText();
+        rawInput.value = text;
+        state.rawText = text;
+        renderLineNumbers(); updateArabicChip();
+        toast('Pasted from clipboard','info');
+      } else {
+        toast('Clipboard API not available — press ⌘/Ctrl+V into the editor.','info');
+        rawInput.focus();
+      }
+    } catch(e){
+      toast('Clipboard permission denied. Use ⌘/Ctrl+V instead.','error');
+      rawInput.focus();
+    }
+  });
+
+  $('#btnXlsx').addEventListener('click', exportXLSX);
+  $('#btnCsv').addEventListener('click', exportCSV);
+  $('#btnJson').addEventListener('click', copyJSON);
+  $('#btnDownloadJson').addEventListener('click', downloadJSON);
+  $('#btnDownloadTsv').addEventListener('click', exportTSV);
+  $('#btnDownloadHtml').addEventListener('click', downloadHTML);
+
+  // Search / paging / page-size
+  $('#tblSearch').addEventListener('input', function(e){
+    state.search = e.target.value || '';
+    state.page = 1;
+    renderTable();
+  });
+  $('#tblPageSize').addEventListener('change', function(e){
+    state.pageSize = parseInt(e.target.value, 10) || 50;
+    state.page = 1;
+    renderTable();
+  });
+  $('#pagePrev').addEventListener('click', function(){ state.page = Math.max(1, state.page-1); renderTable(); });
+  $('#pageNext').addEventListener('click', function(){ state.page = state.page+1; renderTable(); });
+
+  // Shortcuts
+  document.addEventListener('keydown', function(e){
+    const cmd = e.metaKey || e.ctrlKey;
+    if (cmd && e.key === 'Enter'){ e.preventDefault(); smartClean(); }
+    else if (cmd && (e.key === 'e' || e.key === 'E')){ e.preventDefault(); exportXLSX(); }
+    else if (cmd && (e.key === 'j' || e.key === 'J')){ e.preventDefault(); copyJSON(); }
+    else if (cmd && e.shiftKey && (e.key === 'Backspace' || e.key === 'Delete')){ e.preventDefault(); $('#btnClearAll').click(); }
+    else if (e.key === '/' && document.activeElement !== rawInput && document.activeElement.tagName !== 'INPUT'){
+      e.preventDefault(); $('#tblSearch').focus();
+    }
+  });
+
+  // Init
+  document.getElementById('year').textContent = new Date().getFullYear();
+  renderLineNumbers();
+  updateArabicChip();
+
+})();
+</script>
+</body>
+</html>
